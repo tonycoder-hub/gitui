@@ -1,6 +1,6 @@
 use crate::{
 	accessors,
-	args::CliArgs,
+	args::{resolve_select_file, CliArgs},
 	cmdbar::CommandBar,
 	components::{
 		command_pump, event_pump, CommandInfo, Component,
@@ -178,14 +178,8 @@ impl App {
 
 		let mut select_file: Option<PathBuf> = None;
 		let tab = if let Some(file) = cliargs.select_file {
-			// convert to relative git path
-			if let Ok(abs) = file.canonicalize() {
-				if let Ok(path) = abs.strip_prefix(
-					env.repo.borrow().gitpath().canonicalize()?,
-				) {
-					select_file = Some(Path::new(".").join(path));
-				}
-			}
+			select_file =
+				resolve_select_file(&file, &env.repo.borrow());
 			2
 		} else {
 			env.options.borrow().current_tab()
@@ -1182,7 +1176,8 @@ impl App {
 			tab_labels.iter().map(Span::width).sum::<usize>()
 				+ tab_labels.len().saturating_sub(1)
 					* (divider.width() + DIVIDER_PAD_SPACES)
-				+ SIDE_PADS + MARGIN_LEFT_AND_RIGHT;
+				+ SIDE_PADS
+				+ MARGIN_LEFT_AND_RIGHT;
 
 		let left_right = Layout::default()
 			.direction(Direction::Horizontal)
